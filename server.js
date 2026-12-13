@@ -1,9 +1,10 @@
 import http from 'node:http';
+import {fileURLToPath} from 'node:url';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {join,extname} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {seed} from './seed.js';
-const root=new URL('.',import.meta.url).pathname;
+const root=fileURLToPath(new URL('.',import.meta.url));
 const dir=process.env.DATA_DIR||join(root,'data'), file=join(dir,'store.json');
 await mkdir(dir,{recursive:true});
 let db; try{db=JSON.parse(await readFile(file,'utf8'))}catch(e){if(e.code!=='ENOENT')throw e;db=seed();await writeFile(file,JSON.stringify(db,null,2))}
