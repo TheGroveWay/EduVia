@@ -30,3 +30,6 @@ Vanilla JavaScript, responsive CSS, Node.js HTTP/REST API, JSON persistence in `
 
 ## Scope
 This is a portfolio/demo prototype, not a production student information system. Authentication is intentionally passwordless for demonstrations; the parent and student accounts represent one sample family. Subscription management is simulated. No real payments, email delivery, file attachments, multi-school data isolation or production privacy/security controls. Replace demo authentication and storage before handling real student data.
+
+## Visual design
+The demo uses EduVia's original connected UX design (navy #0e1f3d, warm ivory #fbfaf2, beige #f5eddb, role-specific accents). The welcome, role selection, demo sign-in and connected role dashboards follow the original Figma direction. The Inter/system sans-serif style matches the later Figma screens, with a dependency-free local fallback. The demo retains the existing functional API rather than implementing production registration or verification.
