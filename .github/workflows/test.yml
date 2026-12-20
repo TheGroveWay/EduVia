@@ -1,11 +1,38 @@
-name: Node tests
-on: [push, pull_request]
+name: EduVia checks
+on:
+  push:
+  pull_request:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:7.0
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1}).ok' | grep 1"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_MONGODB_URI: mongodb://127.0.0.1:27017
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
       - run: npm test
+      - run: npx playwright-core install --with-deps chromium --only-shell
+      - name: Browser walkthrough backed by MongoDB
+        run: |
+          export MONGODB_URI="$TEST_MONGODB_URI"
+          export JWT_SECRET="$(node -e 'console.log(require("node:crypto").randomBytes(48).toString("hex"))')"
+          export NODE_ENV=production
+          npm start &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:3000/healthz
+          npm run test:browser

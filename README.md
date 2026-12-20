@@ -4,74 +4,53 @@
 
 # EduVia
 
-**Status:** Functional local prototype · **Focus:** Software engineering, systems analysis and education technology
+**Portfolio demo for K–12 school management.** Explore the same fictional school as a Teacher, Student, Parent, Principal, Admin or Super Admin. The demo supports assignments and submissions, attendance, grades, behaviour notes, messages, calendars, reports and simulated subscriptions. It is not a production student information system.
 
-## Overview
+## Try it now without an account
 
-EduVia explores how a unified K–12 school management platform can simplify academic administration and communication. I approach the project through requirements analysis, role-based workflows, responsive interface design and API development.
+Use Node.js **24.24.0** (the version pinned for Render). From the project folder:
 
-## Core capabilities
-
-| Area | Prototype functionality |
-|---|---|
-| Administration | Student, staff and class records; attendance and grades |
-| Teaching & learning | Assignments, submissions and academic progress |
-| Family engagement | Parent access, announcements and calendar |
-| Leadership | Academic reports and simulated school subscriptions |
-
-## Technology stack
-
-JavaScript · CSS · Node.js HTTP/REST API · JSON persistence
-
-## Architecture
-
-```mermaid
-flowchart LR
- U[Six demo roles] --> UI[Responsive web interface]
- UI --> API[Node.js REST API]
- API --> R[Role checks]
- R --> DB[(Local JSON store)]
+```sh
+npm ci
+npm start
 ```
 
-## Run the demo
-Requires Node.js 20+ and VS Code. No MongoDB, Render, cloud account, API keys or package installation required.
+Open [localhost:3000](http://localhost:3000), select **Get started**, choose a role and sign in to the fictional account. Without credentials the demo uses memory, so restarting the server starts over. To use a database locally, copy `.env.example` to `.env` and fill in both values. Never commit `.env`.
 
-1. Open this folder in VS Code.
-2. Open the integrated terminal.
-3. Run `npm start`.
-4. Open http://localhost:3000.
-5. Select one of six fictional demo accounts.
+## Show the demo in three minutes
 
-For automatic restart during development, use `npm run dev`. Stop with Ctrl+C.
+1. **Teacher → Assignments → New record:** create a Grade 7A assignment. Choose **7A** so the sample student can see it.
+2. **Switch account → Student → Submissions → New record:** select that assignment and submit a sample response.
+3. **Switch account → Teacher → Submissions:** find and review the response. Switch to **Parent** to show the sample family's grades and attendance, or **Principal → Reports** to export a CSV.
 
-## Demo walkthrough
-- Admin: add a student, staff member or class; record attendance; enter a grade.
-- Teacher: create a Grade 7 assignment.
-- Student: submit a response under Submissions.
-- Parent: review Amelia Brown's attendance, grades and behaviour notes.
-- Principal: review academic performance and export reports.
-- Super Admin: manage school subscriptions (simulated, no payment processing).
-- Send announcements using Messages and schedule school events in Calendar.
-- Admin can restore sample records from Reports → Reset demo data.
+Switching roles in the same tab keeps the workspace. Use a separate browser profile or private window for a separate demo. **Admin → Reports → Reset demo data** resets only the current workspace. The hosted app uses MongoDB, so demo data survives a server restart within the eight-hour workspace lifetime. Expired workspaces are inaccessible and are automatically cleaned up by MongoDB.
 
-## Implementation details
-Vanilla JavaScript, responsive CSS, Node.js HTTP/REST API, JSON persistence in `data/store.json`. The server creates the data directory on first launch. Demo session tokens are held in memory. Role checks are enforced by the API. Data is fictional and local only; the data directory is excluded from Git.
+## Deploy the demo on Render
 
-## Testing & quality
-`npm test` runs isolated integration tests against an ephemeral local API server.
+The [Render Blueprint](render.yaml) configures a single Node web service on the **Free** plan. No separate frontend service, disk, or build setup is needed.
 
-## Scope & limitations
-This is a portfolio/demo prototype, not a production student information system. Authentication is intentionally passwordless for demonstrations; the parent and student accounts represent one sample family. Subscription management is simulated. No real payments, email delivery, file attachments, multi-school data isolation or production privacy/security controls. Replace demo authentication and storage before handling real student data.
+1. Create a MongoDB Atlas cluster and a dedicated database user with **readWrite** access to the `eduvia_demo` database only. Copy the driver's connection URI and replace the password placeholder. Percent-encode any reserved characters in your database password. Do not use an Atlas account password.
+2. Generate a private value for `JWT_SECRET` on your own computer. Copy the output directly into Render; keep it out of GitHub and chat.
 
-## Visual design
-The demo uses EduVia's original connected UX design (navy #0e1f3d, warm ivory #fbfaf2, beige #f5eddb, role-specific accents). The welcome, role selection, demo sign-in and connected role dashboards follow the original Figma direction. The Inter/system sans-serif style matches the later Figma screens, with a dependency-free local fallback. The demo retains the existing functional API rather than implementing production registration or verification.
+   ```sh
+   node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"
+   ```
 
-## Roadmap
+3. Sign in to [Render](https://dashboard.render.com/). Choose **New → Blueprint**, connect `TheGroveWay/EduVia` on `main`, and supply the two requested values: `MONGODB_URI` and `JWT_SECRET`. Render injects environment variables; **do not upload an .env file**.
+4. In the new Render service, open **Connect → Outbound** and add the listed IP ranges to the [Atlas IP access list](https://www.mongodb.com/docs/atlas/security/ip-access-list/). The initial deploy can fail until that rule is in place. After Atlas shows the entries as active, redeploy on Render. For testing locally against Atlas, allow your local public IP separately. Do not use a blanket `0.0.0.0/0` allowlist.
+5. Open the service's URL and check `/healthz` returns `{"status":"ok"}`, then run through the three-minute demo above before sharing. Render Free can take longer on the first request after being idle.
 
-- Evaluate production authentication, database persistence and multi-school isolation.
-- Validate accessibility and role-based authorization before handling real data.
-- Expand deployment and integration testing.
+The Blueprint build command is `npm ci --omit=dev`; the start command is `npm start`. The service listens on Render's assigned port. If startup fails, check both environment variables, then the Atlas database-user permissions and network access. Use the [Render outbound IP guide](https://render.com/docs/outbound-ip-addresses) to find the ranges.
 
----
+## Testing
 
-**Christann Groves** · Software Engineering Technology student & multidisciplinary technology professional · [Portfolio](https://github.com/TheGroveWay)
+- `npm test`: API checks for all six roles, classroom and family visibility, teacher/student handoff, workspace isolation, and production configuration.
+- `npm test` with `TEST_MONGODB_URI` pointing to a **disposable test MongoDB instance**: repeat the workflow with real MongoDB and verify data remains after an app restart. The test uses the `eduvia_demo` database; do not point it at the hosted demo database.
+- `npx playwright-core install chromium --only-shell`, then `npm run test:browser` with the app running: test the assignment handoff through the UI and verify a second mobile-sized browser session sees only its own records. Override the target with `DEMO_URL` or the Chromium executable with `BROWSER_EXECUTABLE`.
+- The [GitHub Actions checks](.github/workflows/test.yml) run both API and browser tests against a disposable MongoDB service.
+
+## Demo boundaries
+
+Use fictional records only. Anyone with the demo link can choose any fictional role in their own workspace; JWT role sessions do not make this a real identity or student-records system. The demo does not process payments, send email, or support production school onboarding. The original JSON prototype files are not migrated. Data and role choices made by one workspace do not affect another.
+
+**Christann Groves** · Software Engineering Technology · [Portfolio](https://github.com/TheGroveWay)
